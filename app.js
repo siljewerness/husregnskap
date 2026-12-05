@@ -1063,11 +1063,13 @@ function renderTxModal() {
   <div class="row" style="margin-top:10px"><label class="row small"><input type="checkbox" name="rec" ${d.rec ? 'checked' : ''}> Avstemt</label><span id="txErr" class="neg small"></span></div>
   <div class="mfoot">${d.id ? '<button class="btn danger" data-act="txDelete">Slett</button><button class="btn" data-act="txCopy">Kopier til ny</button>' : ''}<span class="spacer"></span><button class="btn" data-act="closeModal">Avbryt</button>${d.id ? '' : '<button class="btn" data-act="txSave" data-new="1">Lagre og ny</button>'}<button class="btn primary" data-act="txSave">Lagre <kbd>Ctrl+Enter</kbd></button></div>
   <datalist id="dl-text">${textList()}</datalist>`, 'tx');
-  const f = d.id ? null : $('#modal [name=' + (isT ? 'amount' : 'text') + ']');
+  // på mobil settes ikke fokus automatisk (ellers åpnes tastatur/forslagsliste med en gang)
+  const f = d.id || isMobile() ? null : $('#modal [name=' + (isT ? 'amount' : 'text') + ']');
   if (f) f.focus();
 }
 function linesHTML() {
   const d = draft;
+  if (isMobile()) catTotals = yearCatTotals();
   const total = d.lines.reduce((s, l) => s + (isFinite(l.amt) ? l.amt : 0), 0);
   return `<div class="lh"><span>Hovedkategori → underkategori</span><span style="text-align:right">Beløp</span><span>Fordeling på person</span><span></span></div>` +
     d.lines.map((l, i) => `<div class="line" data-i="${i}">
@@ -1127,7 +1129,54 @@ function rerenderLines() { const el = $('#lines'); if (el) el.innerHTML = linesH
 
 /* Kategorivalg i to trinn: hovedkategori → underkategori */
 function subCats(parentId, keep) { return (ix().kids.get(parentId) || []).filter(k => !k.archived || k.id === keep); }
+const isMobile = () => matchMedia('(max-width: 700px)').matches;
+const CAT_COLORS = ['#42a5f5', '#3f51b5', '#ec407a', '#ffa726', '#43a047', '#ef5350', '#7c4dff', '#d81b60', '#5c6bc0', '#26c6da', '#8bc34a', '#fbc02d', '#8d6e63', '#e53935', '#26a69a', '#ab47bc', '#ff7043', '#78909c'];
+const CAT_ICONS = [[/dagligv|mat\b|matvar|butikk/, '🛒'], [/utebesp|restaurant|kafé|kafe/, '🍽️'], [/fritid|hobby|underhold|kultur/, '🎟️'], [/transport|bil|buss|reise\b|drivstoff/, '🚌'],
+  [/helse|lege|apotek|tannl/, '💚'], [/gave/, '🎁'], [/fast/, '🧾'], [/klær|sko/, '👕'], [/invest|spar|aksje|fond/, '📈'], [/person|pleie/, '🧍'], [/hytt/, '🏡'], [/hjem|bolig|hus|innbo/, '🏠'],
+  [/katt|hund|dyr/, '🐾'], [/ferie|fly/, '✈️'], [/usikk|diverse|annet|øvrig/, '⋯'], [/barn/, '🧸'], [/forsikr/, '🛡️'], [/strøm|energi/, '⚡'], [/telefon|mobil|internett/, '📱'],
+  [/lønn|inntekt/, '💰'], [/renter/, '🏦'], [/trening|sport/, '🏃'], [/utdann|skole|kurs/, '🎓'], [/skatt|avgift/, '🏛️'], [/liv|kjærl/, '❤️']];
+function catIcon(c) {
+  const n = c.name.toLowerCase();
+  for (const [re, ic] of CAT_ICONS) if (re.test(n)) return ic;
+  return esc(c.name.trim().charAt(0).toUpperCase() || '?');
+}
+function catColor(c) {
+  const p = c.parent ? cat(c.parent) : c;
+  const i = ix().parents[p.kind].indexOf(p);
+  return CAT_COLORS[(i < 0 ? 0 : i) % CAT_COLORS.length];
+}
+let catTotals = new Map();
+function yearCatTotals() {
+  const y = (draft.date || today()).slice(0, 4), m = new Map();
+  for (const t of db.tx) {
+    if (t.type !== draft.type || !t.date.startsWith(y)) continue;
+    for (const l of t.lines) { m.set(l.cat, (m.get(l.cat) || 0) + l.amt); m.set('d:' + l.cat, (m.get('d:' + l.cat) || 0) + l.amt); const p = topCat(l.cat); if (p !== l.cat) m.set(p, (m.get(p) || 0) + l.amt); }
+  }
+  return m;
+}
+function catTile(c, act, label, sel) {
+  const col = catColor(c), v = catTotals.get(label ? 'd:' + c.id : c.id);
+  return `<button type="button" class="ctile ${sel ? 'on' : ''}" data-act="${act}" data-id="${c.id}" style="--cc:${col}"><span class="cname">${esc(label || c.name)}</span><span class="cicon">${catIcon(c)}</span><span class="camt">${v ? 'kr ' + kr0(v) : ''}</span></button>`;
+}
+/* Mobil: kategorier som rutenett med fargede ikoner. l.pick = 'main' | hovedkategori-id når rutenettet er åpent */
+function catGridHTML(l) {
+  const c = l.cat ? cat(l.cat) : null;
+  if (c && !l.pick) {
+    const col = catColor(c);
+    return `<div class="catpick"><button type="button" class="catbtn" data-act="catPickOpen" style="--cc:${col}"><span class="cicon">${catIcon(c.parent ? cat(c.parent) : c)}</span><span class="cbtxt">${esc(catLabel(c))}</span><span class="muted small">Endre</span></button></div>`;
+  }
+  const pid = l.pick && l.pick !== 'main' ? l.pick : '';
+  if (pid) {
+    const p = cat(pid);
+    return `<div class="catpick"><div class="cghead"><button type="button" class="btn sm link" data-act="catPickBack">← Alle kategorier</button><b>${esc(p.name)}</b></div>
+      <div class="cgrid">${catTile(p, 'catTileSub', 'Bare ' + p.name, l.cat === p.id)}${subCats(pid, l.cat).map(k => catTile(k, 'catTileSub', '', k.id === l.cat)).join('')}</div></div>`;
+  }
+  const mains = catList(draft.type, false, c ? (c.parent || c.id) : '').filter(x => !x.depth).map(x => x.c);
+  return `<div class="catpick">${c ? '<div class="cghead"><span class="small muted">Velg kategori</span><button type="button" class="btn sm link" data-act="catPickClose">Avbryt</button></div>' : ''}
+    <div class="cgrid ${l.bad ? 'invalid' : ''}">${mains.map(p => catTile(p, 'catTileMain', '', c && (c.parent || c.id) === p.id)).join('') || '<span class="muted small">Ingen kategorier – opprett dem under Oppsett.</span>'}</div></div>`;
+}
 function catPickHTML(l) {
+  if (isMobile()) return catGridHTML(l);
   const c = l.cat ? cat(l.cat) : null;
   const pid = c ? (c.parent || c.id) : '';
   const kids = pid ? subCats(pid, l.cat) : [];
@@ -1389,8 +1438,17 @@ const ACT = {
   txType(el) { draft.type = el.dataset.v; if (draft.type !== 'T') { draft.lines = draft.lines.filter(l => !l.cat || cat(l.cat)?.kind === draft.type); if (!draft.lines.length) draft.lines.push({ cat: '', amt: draft.amount || 0, alloc: null }); } else draft.amount = draft.amount || draft.lines.reduce((s, l) => s + (l.amt || 0), 0); renderTxModal(); },
   addLine() {
     draft.lines.push({ cat: '', amt: 0, alloc: null });
-    rerenderLines(); focusLine(draft.lines.length - 1, '.pcat');
+    rerenderLines(); if (!isMobile()) focusLine(draft.lines.length - 1, '.pcat');
   },
+  catTileMain(el) {
+    const i = +el.closest('.line').dataset.i, l = draft.lines[i], id = el.dataset.id;
+    if (subCats(id, l.cat).length) { l.pick = id; rerenderLines(); return; }
+    l.pick = null; setLineCat(i, id); focusLine(i, '.amt');
+  },
+  catTileSub(el) { const i = +el.closest('.line').dataset.i; draft.lines[i].pick = null; setLineCat(i, el.dataset.id); focusLine(i, '.amt'); },
+  catPickOpen(el) { draft.lines[+el.closest('.line').dataset.i].pick = 'main'; rerenderLines(); },
+  catPickBack(el) { draft.lines[+el.closest('.line').dataset.i].pick = 'main'; rerenderLines(); },
+  catPickClose(el) { draft.lines[+el.closest('.line').dataset.i].pick = null; rerenderLines(); },
   rmLine(el) { const i = +el.closest('.line').dataset.i; draft.lines.splice(i, 1); rerenderLines(); },
   allocMode(el) {
     const line = el.closest('.line'); const i = +line.dataset.i;

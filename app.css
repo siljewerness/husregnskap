@@ -218,7 +218,18 @@ details.ms[open] > summary { outline: 2px solid var(--accent-soft); border-color
   .fgrid .span2 { grid-column: auto; }
   .lines .lh { display: none; }
   .lines .line { grid-template-columns: 120px minmax(0,1fr) 34px; padding: 10px 8px; }
-  .catpick { grid-column: 1 / -1; }
+  .catpick { grid-column: 1 / -1; display: block; }
+  .cgrid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px 4px; padding: 4px 0; border-radius: 8px; }
+  .cgrid.invalid { outline: 2px solid var(--neg); }
+  .ctile { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: none; padding: 4px 2px; color: var(--text); font: inherit; cursor: pointer; min-width: 0; border-radius: 10px; }
+  .ctile .cname { font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cicon { width: 52px; height: 52px; border-radius: 50%; background: var(--cc); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 600; flex: none; }
+  .ctile .camt { font-size: 12px; font-weight: 600; color: var(--cc); min-height: 1.2em; white-space: nowrap; }
+  .ctile.on .cicon { box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--cc); }
+  .cghead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .catbtn { display: flex; align-items: center; gap: 10px; width: 100%; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; color: var(--text); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+  .catbtn .cicon { width: 36px; height: 36px; font-size: 18px; }
+  .catbtn .cbtxt { flex: 1; min-width: 0; font-weight: 600; }
   .lines .lfoot { flex-wrap: wrap; gap: 8px; }
   .allocgrid { padding-left: 0; }
   .mfoot { position: sticky; bottom: 0; margin: auto -14px 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--line); flex-wrap: wrap; }
