@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Husregnskap</title>
+<meta name="theme-color" content="#2f5fd0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Husregnskap">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand">Husregnskap</div>
+    <nav>
+      <a data-act="nav" data-v="oversikt">Oversikt</a>
+      <a data-act="nav" data-v="foringer">Føringer</a>
+      <a data-act="nav" data-v="kontoer">Kontoer</a>
+      <a data-act="nav" data-v="rapporter">Rapporter</a>
+      <a data-act="nav" data-v="budsjett">Budsjett</a>
+      <a data-act="nav" data-v="oppsett">Oppsett</a>
+    </nav>
+    <button class="btn primary wide" data-act="newTx">+ Ny føring <kbd>N</kbd></button>
+    <div id="status"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div id="modal-bg" hidden><div id="modal"></div></div>
+<div id="toast"></div>
+<script src="config.js"></script>
+<script src="onedrive.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
